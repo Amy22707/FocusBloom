@@ -49,7 +49,7 @@ Mac 用户可下载 Apple 芯片或 Intel 的 DMG，参见 [macOS 安装与迁�
 
 - **Chrome**：打开 [Chrome 网上应用店](https://chromewebstore.google.com/detail/bainekabolmfljpcbebdgmpepmjmednn)，点击「添加至 Chrome」。
 - **Microsoft Edge**：从 [Releases](https://github.com/Amy22707/FocusBloom/releases/latest) 下载 `FocusBloom-chromium.zip` 并解压。打开 `edge://extensions/`，开启开发者模式，再加载包含 `manifest.json` 的文件夹。
-- **Firefox 140+**：下载 `FocusBloom-firefox.zip`。打开 `about:debugging#/runtime/this-firefox`，选择「临时载入附加组件」，选中 ZIP。重启 Firefox 后需重新加载。
+- **Firefox 140+**：打开 [Firefox 附加组件商店](https://addons.mozilla.org/firefox/addon/%E4%B8%80%E5%88%BB%E4%B8%93%E6%B3%A8-focusbloom/)，点击「添加到 Firefox」。
 
 升级手动安装的 Edge 扩展时，将新文件解压到原目录，再在扩展管理页点击「重新加载」，即可继续使用原有记录。[功能展示与安装指南](https://amy22707.github.io/amy-studio/focusbloom/#browser-extension)
 
