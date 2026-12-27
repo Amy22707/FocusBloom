@@ -34,7 +34,7 @@ cat > "$contents/Info.plist" <<EOF
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>
 EOF
-curl --fail --location "https://github.com/Amy22707/FocusBloom/releases/download/v$version/FocusBloom-chromium.zip" -o "$output/browser-assets.zip"
+curl --fail --location --retry 3 "https://github.com/Amy22707/FocusBloom/releases/latest/download/FocusBloom-chromium.zip" -o "$output/browser-assets.zip"
 python3 - "$output/browser-assets.zip" "$output/FocusBloom.png" <<'PY'
 import sys
 import zipfile

@@ -42,6 +42,7 @@ internal sealed partial class MainWindow
         if (!_browser.Allowed("https://example.com")) throw new InvalidOperationException("End did not release browser restrictions.");
         Console.WriteLine("SMOKE: WebKit");
         Navigate(9);
+        CloseGuide();
         await Task.Delay(300);
         using var socket = new TcpListener(IPAddress.Loopback, 0);
         socket.Start(); var port = ((IPEndPoint)socket.LocalEndpoint).Port; socket.Stop();

@@ -105,6 +105,7 @@ internal sealed partial class MainWindow
 
     private void SettingsPage()
     {
+        _page.Children.Add(GuideSettingsCard());
         var language = Choice(["简体中文", "English"], _english ? 1 : 0);
         language.SelectionChanged += (_, _) => { _english = language.SelectedIndex == 1; _store.SaveSetting("appearance.language", _english ? "en" : "zh-CN"); Refresh(); };
         string[] themes = ["System", "Light", "Dark"];

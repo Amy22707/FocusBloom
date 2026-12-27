@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Media;
+using System.Globalization;
 using FocusBloom.Core.Projects;
 using FocusBloom.Core.Statistics;
 using FocusBloom.Core.Todos;
@@ -70,16 +71,24 @@ internal sealed partial class MainWindow
                 var item = _store.GetTodos().Single(todo => todo.Id == id);
                 _store.SaveTodo(item with { FolderId = currentFolder.Id });
             }));
-            foreach (var todo in tasks.Where(todo => todo.FolderId == currentFolder.Id).OrderBy(todo => todo.Status == TodoStatus.Completed).ThenBy(todo => todo.DueDate ?? DateOnly.MaxValue))
+            var rows = tasks.Where(todo => todo.FolderId == currentFolder.Id)
+                .OrderBy(todo => todo.Status == TodoStatus.Completed).ThenBy(todo => todo.DueDate ?? DateOnly.MaxValue).ThenBy(todo => todo.DueTime);
+            bool? lastDone = null;
+            foreach (var todo in rows)
             {
                 var done = todo.Status == TodoStatus.Completed;
+                if (done != lastDone)
+                {
+                    _page.Children.Add(Label(done ? T("已完成", "Completed") : T("未完成", "Open"), 14, true));
+                    lastDone = done;
+                }
                 var check = new CheckBox { IsChecked = done, Content = new TextBlock { Text = todo.Title, TextDecorations = done ? TextDecorations.Strikethrough : null } };
                 check.IsCheckedChanged += (_, _) =>
                 {
                     _store.SaveTodo(todo with { Status = check.IsChecked == true ? TodoStatus.Completed : TodoStatus.Pending,
                         CompletedAt = check.IsChecked == true ? DateTimeOffset.Now : null }); Refresh();
                 };
-                _page.Children.Add(Card(Row(DragHandle("Todo", todo.Id), check), Label(string.Join(" · ", new[] { todo.DueDate?.ToString("yyyy-MM-dd"), todo.Notes }.Where(t => !string.IsNullOrWhiteSpace(t)))),
+                _page.Children.Add(Card(Row(DragHandle("Todo", todo.Id), check), Label(string.Join(" · ", new[] { todo.DueDate?.ToString("yyyy-MM-dd"), todo.DueTime?.ToString("HH:mm"), todo.Notes }.Where(t => !string.IsNullOrWhiteSpace(t)))),
                     Row(AsyncButton(T("专注", "Focus"), () => StartFocus(todo: todo)), AsyncButton(T("编辑", "Edit"), () => EditTask(todo)),
                         AsyncButton(T("删除", "Delete"), () => Delete(todo.Title, () => _store.DeleteTodo(todo.Id))))));
             }
@@ -102,6 +111,34 @@ internal sealed partial class MainWindow
         if (folders.Count == 0) { await NewTaskFolder(); folders = _store.GetTodoFolders(); }
         if (folders.Count == 0) return;
         var name = Input(existing?.Title ?? ""); var notes = Input(existing?.Notes ?? "", true); var date = DateInput(existing?.DueDate);
+        var time = Input(existing?.DueTime?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "");
+        var repeat = Choice([T("不重复", "Never"), T("每日", "Daily"), T("每周", "Weekly"), T("每两周", "Every two weeks"),
+            T("每月", "Monthly"), T("自选日期", "Custom dates")]);
+        var count = Input("4");
+        var countField = Field(T("总次数（含首次）", "Total occurrences"), count);
+        var extra = new SortedSet<DateOnly>();
+        var extraDate = DateInput(null);
+        var chips = Row();
+        var custom = new StackPanel { Spacing = 6 };
+        custom.Children.Add(Row(extraDate, Button(T("添加日期", "Add date"), () =>
+        {
+            if (DateValue(extraDate) is not { } selected || selected == DateValue(date) || !extra.Add(selected)) return;
+            Button? chip = null;
+            chip = Button($"{selected:yyyy-MM-dd}  ×", () => { extra.Remove(selected); chips.Children.Remove(chip!); });
+            chips.Children.Add(chip);
+            extraDate.SelectedDate = null;
+        })));
+        custom.Children.Add(chips);
+        var hint = Label(T("每个日期生成一条待办，可分别勾选、编辑或删除。", "Each date creates a separate task you can complete, edit, or delete."), 12);
+        void UpdateRepeat()
+        {
+            var mode = (TodoRepeat)repeat.SelectedIndex;
+            countField.IsVisible = mode is not (TodoRepeat.Once or TodoRepeat.Custom);
+            custom.IsVisible = mode == TodoRepeat.Custom;
+            hint.IsVisible = mode != TodoRepeat.Once;
+        }
+        repeat.SelectionChanged += (_, _) => UpdateRepeat();
+        UpdateRepeat();
         var folder = Choice(folders.Select(f => f.Name), Math.Max(0, folders.ToList().FindIndex(f => f.Id == (existing?.FolderId ?? _taskFolder))));
         var estimated = Input(existing?.EstimatedMinutes?.ToString() ?? "");
         var steps = Input(string.Join("\n", existing?.Steps?.Select(step => (step.Completed ? "[x] " : "[ ] ") + step.Title) ?? []), true);
@@ -112,17 +149,42 @@ internal sealed partial class MainWindow
         var important = new CheckBox { Content = T("重要", "Important"), IsChecked = existing?.Important ?? false };
         var urgent = new CheckBox { Content = T("紧急", "Urgent"), IsChecked = existing?.Urgent ?? false };
         if (await Form(T("待办事项", "Task"), [Field(T("名称", "Name"), name), Field(T("文件夹", "Folder"), folder),
-            Field(T("截止日期", "Due date"), date), Field(T("备注", "Notes"), notes), Row(important, urgent), Field(T("预计分钟数", "Estimated minutes"), estimated),
+            Field(T("截止日期", "Due date"), date), Field(T("截止时间（可选，HH:mm）", "Time (optional, HH:mm)"), time),
+            Row(Field(T("重复", "Repeat"), repeat), countField), custom, hint,
+            Field(T("备注", "Notes"), notes), Row(important, urgent), Field(T("预计分钟数", "Estimated minutes"), estimated),
             Field(T("子任务（每行一项）", "Subtasks, one per line"), steps), Field(T("下次从哪里继续", "Where to resume"), resume), Field(T("关联项目", "Linked project"), project)], () =>
         {
             var title = Required(name); var folderId = folders[folder.SelectedIndex].Id;
             var task = existing ?? new TodoItem(Guid.NewGuid(), folderId, title);
-            _store.SaveTodo(task with { Title = title, FolderId = folderId, Notes = Text(notes), DueDate = DateValue(date),
+            var first = DateValue(date);
+            TimeOnly? dueTime = null;
+            if (Text(time).Length != 0)
+            {
+                if (first is null || !TimeOnly.TryParseExact(Text(time), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                    throw new FormatException(T("请设置截止日期，并按 HH:mm 填写时间。", "Choose a due date and enter the time as HH:mm."));
+                dueTime = parsed;
+            }
+            var mode = (TodoRepeat)repeat.SelectedIndex;
+            IReadOnlyList<DateOnly> dates = [];
+            if (mode != TodoRepeat.Once)
+            {
+                if (first is null) throw new FormatException(T("请先选择截止日期。", "Choose a due date first."));
+                var total = mode == TodoRepeat.Custom ? 0 : Number(count, 2, TodoSchedule.MaxCount);
+                try { dates = TodoSchedule.Dates(first.Value, mode, total, extra); }
+                catch (ArgumentOutOfRangeException)
+                { throw new FormatException(T("请选择 2 至 365 个不同的有效日期。", "Choose 2 to 365 distinct valid dates.")); }
+            }
+            task = task with { Title = title, FolderId = folderId, Notes = Text(notes), DueDate = first, DueTime = dueTime,
                 Important = important.IsChecked == true, Urgent = urgent.IsChecked == true, ResumeNote = Text(resume),
                 PreferredProjectId = project.SelectedIndex <= 0 ? null : projects[project.SelectedIndex - 1].Id,
                 EstimatedMinutes = Text(estimated).Length == 0 ? null : Number(estimated, 1, 100000),
                 Steps = Text(steps).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Select(line => new TodoStep(line.StartsWith("[x] ") || line.StartsWith("[ ] ") ? line[4..] : line, line.StartsWith("[x] "))).ToArray() });
+                    .Select(line => new TodoStep(line.StartsWith("[x] ") || line.StartsWith("[ ] ") ? line[4..] : line, line.StartsWith("[x] "))).ToArray() };
+            var batch = TodoSchedule.Expand(task, dates);
+            var others = _store.GetTodos();
+            if (batch.Count > 1 && batch.Any(item => others.Any(other => TodoSchedule.Conflicts(item, other))))
+                throw new FormatException(T("已有同名待办，请选择不同的截止日期或时间。", "Choose a different due date or time for tasks with the same name."));
+            _store.SaveTodos(batch, existing is null ? null : _store.GetReminderOptions("待办", existing.Id));
         })) Refresh();
     }
 

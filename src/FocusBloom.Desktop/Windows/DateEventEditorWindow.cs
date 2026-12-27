@@ -40,7 +40,7 @@ public sealed class DateEventEditorWindow : CalendarFormWindow
         var clear = new Button { Content = UiText.Get("清除封面"), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(8, 0, 0, 0) }; clear.Click += (_, _) => _cover.Text = ""; images.Children.Add(clear); Fields.Children.Add(images);
         var projects = new[] { new Link(null, "不关联项目") }.Concat(main.Projects.Select(project => new Link(project.Id, $"{project.Category} / {project.Name}"))).ToArray();
         _project = Choice("ProjectSelector", "关联计时项目（可选）", projects, projects.FirstOrDefault(link => link.Id == item?.ProjectId), "Name");
-        var todos = new[] { new Link(null, "不关联待办") }.Concat(main.Todos.Items.Select(row => new Link(row.Id, row.Title))).ToArray();
+        var todos = new[] { new Link(null, "不关联待办") }.Concat(main.Todos.Items.Select(row => new Link(row.Id, row.ChoiceLabel))).ToArray();
         _todo = Choice("TodoSelector", "关联待办（可选）", todos, todos.FirstOrDefault(link => link.Id == item?.TodoId), "Name");
         Caption("提醒"); _reminder = new(item?.Reminder ?? new()); Fields.Children.Add(_reminder);
         _date.SelectedDateChanged += (_, _) => Preview(); _time.TextChanged += (_, _) => Preview(); _mode.SelectionChanged += (_, _) => Preview(); _repeat.SelectionChanged += (_, _) => Preview(); _until.SelectedDateChanged += (_, _) => Preview();

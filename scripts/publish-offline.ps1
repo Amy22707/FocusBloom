@@ -1,6 +1,10 @@
-﻿param([string]$Version = '1.0.1', [switch]$Installer)
+﻿param([string]$Version, [switch]$Installer)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
+if (!$Version) {
+    [xml]$properties = Get-Content -LiteralPath (Join-Path $repo 'Directory.Build.props') -Raw
+    $Version = $properties.Project.PropertyGroup.Version
+}
 $dotnet = Join-Path $repo '.tools/dotnet/dotnet.exe'
 $env:DOTNET_CLI_HOME = Join-Path $repo '.tools/cli-home'
 $env:NUGET_PACKAGES = Join-Path $repo '.tools/nuget'

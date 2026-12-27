@@ -13,6 +13,8 @@ using FocusBloom.Desktop.Presentation;
 using FocusBloom.Core.Focus;
 using FocusBloom.Infrastructure.Backup;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using FocusBloom.Infrastructure.Processes;
 
 namespace FocusBloom.Desktop;
 
@@ -31,6 +33,7 @@ public partial class App : Application
     private bool _restartForAccount;
     private string? _updateInstaller;
     private string? _alternateDataDirectory;
+    private SingleInstance? _singleInstance;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -46,6 +49,12 @@ public partial class App : Application
                 _alternateDataDirectory = Path.GetFullPath(e.Args[index + 1]);
             }
             dataDirectory = _alternateDataDirectory ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FocusBloom");
+            _singleInstance = await SingleInstance.StartOrActivateAsync(dataDirectory,
+                () => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!_exiting && _window?.IsLoaded == true) _window.ShowFromTray();
+                })), processId => AllowSetForegroundWindow(processId));
+            if (_singleInstance is null) { Shutdown(); return; }
             WriteStartupStatus(dataDirectory, "Starting");
             Appearance.Apply(Appearance.Palettes[0], AppearanceMode.System);
             var profiles = new AccountProfiles(dataDirectory);
@@ -231,12 +240,18 @@ public partial class App : Application
                     UiText.Get("检查更新"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
+        _singleInstance?.Dispose();
         base.OnExit(e);
     }
     private void Restart()
     {
+        _singleInstance?.Dispose();
         var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true };
         if (_alternateDataDirectory is not null) { start.ArgumentList.Add("--data-dir"); start.ArgumentList.Add(_alternateDataDirectory); }
         Process.Start(start);
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AllowSetForegroundWindow(int processId);
 }

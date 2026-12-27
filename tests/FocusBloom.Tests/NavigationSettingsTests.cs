@@ -20,6 +20,73 @@ namespace FocusBloom.Tests;
 public sealed class NavigationSettingsTests
 {
     [Fact]
+    public void FeatureGuidesAreDismissedIndividuallyAndCanBeReadAgainInSettings()
+    {
+        WpfTestHost.Run(() =>
+        {
+            var root = Path.Combine(Path.GetTempPath(), "FocusBloomGuide", Guid.NewGuid().ToString("N"));
+            var database = Path.Combine(root, "test.db");
+            var store = new SqliteFocusStore(database);
+            UiText.Configure("en");
+            var model = new MainViewModel(store);
+            var window = new MainWindow(model, store, Path.Combine(root, "browser"));
+            try
+            {
+                window.Show();
+                void Open(string key)
+                {
+                    model.Navigation.Items.Single(item => item.Key == key).OpenCommand.Execute(null);
+                    Flush();
+                }
+                var overlay = (Grid)window.FindName("GuideOverlay");
+                var title = (TextBlock)window.FindName("GuideHeading");
+                var progress = (TextBlock)window.FindName("GuideProgress");
+                void Click(string name) => ((Button)window.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                Assert.True(overlay.IsVisible);
+                Assert.StartsWith("Focus Timer", progress.Text);
+                Open("projects");
+                Assert.Equal("Folders organize projects", title.Text);
+                Click("GuideNext");
+                Assert.Equal("Create a project inside the folder", title.Text);
+                Assert.Equal(2, ((StackPanel)window.FindName("GuideInstructions")).Children.Count);
+                Click("GuidePrevious");
+                Assert.Equal("Folders organize projects", title.Text);
+                Click("GuideNext");
+                Click("GuideNext");
+                Assert.Equal("Select the project, then open the timer", title.Text);
+                Click("GuideNext");
+                Assert.StartsWith("Focus Timer", progress.Text);
+                Click("GuideSkip");
+                Assert.False(overlay.IsVisible);
+                Open("projects");
+                Assert.False(overlay.IsVisible);
+                Open("planner");
+                Assert.True(overlay.IsVisible);
+                Assert.StartsWith("Planner", progress.Text);
+                Open("settings");
+                Click("GuideSkip");
+                ((Expander)window.FindName("GuideSettingsSection")).IsExpanded = true;
+                var topics = (ComboBox)window.FindName("GuideTopicSelector");
+                topics.SelectedItem = "Projects";
+                Click("ReplayGuideButton");
+                Assert.True(overlay.IsVisible);
+                Assert.Equal("Folders organize projects", title.Text);
+                var reopened = new SqliteFocusStore(database);
+                Assert.Equal("True", reopened.GetSetting("ui.guide.tour.projects"));
+                Assert.Equal("True", reopened.GetSetting("ui.guide.tour.focus"));
+                Assert.Null(reopened.GetSetting("ui.guide.tour.planner"));
+            }
+            finally
+            {
+                window.Close();
+                model.Media.Dispose();
+                UiText.Configure("zh-CN");
+            }
+        });
+    }
+
+    [Fact]
     public void EnglishUsesTranslatedNavigationAndTimerWithoutRenamingProjects()
     {
         WpfTestHost.Run(() =>

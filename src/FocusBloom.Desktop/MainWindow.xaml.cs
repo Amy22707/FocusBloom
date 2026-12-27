@@ -186,6 +186,7 @@ public partial class MainWindow : Window
         RememberExpansion((Expander)mediaSettings.FindName("BackgroundLibrary"), "ui.media.backgroundExpanded");
         RememberExpansion((Expander)mediaSettings.FindName("QuoteLibrary"), "ui.media.quoteExpanded");
         RememberExpansion((Expander)mediaSettings.FindName("SoundLibrary"), "ui.media.soundExpanded");
+        InitializeGuide();
         foreach (var (section, key, words) in new[] {
             (AccountSettingsSection, "account", "账号 个人资料 姓名 昵称 头像 邮箱 注册 登录 退出 云端 同步 离线 冲突"),
             (NavigationSettingsSection, "navigation", "导航 显示 展示 顺序 排序 功能"), (AppearanceSettingsSection, "appearance", "外观 颜色 配色 明暗 深色 浅色"),
@@ -197,6 +198,7 @@ public partial class MainWindow : Window
             (BackupSettingsSection, "backup", "数据 备份 恢复 迁移 导入 自动备份 文件 截图 保存位置"),
             (RestrictionSettingsSection, "restrictions", "严格 应用 网站 浏览器 黑名单 白名单 限制"),
             (ExitSettingsSection, "exit", "后台 退出 托盘"),
+            (GuideSettingsSection, "guide", "帮助 教程 入门 使用说明 guide help tutorial"),
             (AboutSettingsSection, "about", "软件 版本 图标 致谢" + (OfflineRelease ? " 离线" : "")) })
         {
             if (section == AccountSettingsSection && Accounts is null) continue;
@@ -207,6 +209,7 @@ public partial class MainWindow : Window
         var settingsPanel = (Panel)NavigationSettingsSection.Parent;
         for (var index = 0; index < _settingsSections.Count; index++) { var section = _settingsSections[index].Section; settingsPanel.Children.Remove(section); settingsPanel.Children.Insert(index, section); }
         NavigateToSection(viewModel.Navigation.Items.Single(item => item.Key == "focus").Visible ? "focus" : viewModel.Navigation.VisibleItems[0].Key);
+        UpdateFirstUseGuide();
         CalendarPage.EntryRequested += OpenCalendarEntry;
         FocusCalendarPage.EntryRequested += OpenCalendarEntry;
         viewModel.PropertyChanged += OnFocusStateChanged;
@@ -330,6 +333,7 @@ public partial class MainWindow : Window
         _viewModel.Navigation.SetActive(_navigationTabs.FirstOrDefault(item => item.Value == MainTabs.SelectedItem).Key);
         KeepNavigationVisible();
         if (_fullscreen) UpdateFullscreenContent();
+        else UpdateFirstUseGuide();
         if (MainTabs.SelectedItem != PreferencesTab) return;
         _restoringPreferencesScroll = true;
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
@@ -493,6 +497,7 @@ public partial class MainWindow : Window
         WorkspaceHeaderRow.Height = new GridLength(ContentFullscreen ? 0 : 52);
         WorkspaceStatusRow.Height = new GridLength(ContentFullscreen ? 0 : 24);
         WorkspaceView.Visibility = timer || browser ? Visibility.Collapsed : Visibility.Visible;
+        UpdateFirstUseGuide();
         FullscreenView.Visibility = timer ? Visibility.Visible : Visibility.Collapsed;
         BrowserFullscreenView.Visibility = browser ? Visibility.Visible : Visibility.Collapsed;
         _studyBrowser.SetFullscreenPresentation(browser);

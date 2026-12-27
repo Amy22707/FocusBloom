@@ -55,7 +55,9 @@ internal sealed partial class MainWindow : Window
             ResizeDirection = GridResizeDirection.Columns, ResizeBehavior = GridResizeBehavior.PreviousAndNext };
         divider.DragCompleted += (_, _) => _store.SaveSetting("mac.navigationWidth", shell.ColumnDefinitions[0].ActualWidth.ToString(CultureInfo.InvariantCulture));
         Grid.SetColumn(divider, 1); shell.Children.Add(divider);
-        shell.Children.Add(side); Grid.SetColumn(main, 2); shell.Children.Add(main); Content = shell;
+        shell.Children.Add(side); Grid.SetColumn(main, 2); shell.Children.Add(main);
+        InitializeGuide(shell);
+        Content = shell;
         if (smoke) Console.WriteLine("SMOKE: appearance");
         ApplyAppearance();
         ApplyFont();
@@ -118,6 +120,7 @@ internal sealed partial class MainWindow : Window
             case 8: SettingsPage(); break;
             case 9: BrowserPage(); break;
         }
+        UpdateGuide();
     }
 
     private TextBlock Label(string text, double size = 14, bool strong = false) => new SelectableTextBlock()

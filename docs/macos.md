@@ -4,11 +4,13 @@
 
 ## 下载与安装
 
-1. 在 [GitHub Releases](https://github.com/Amy22707/FocusBloom/releases/tag/v1.0.1) 下载对应的 DMG。Apple 芯片选择 `FocusBloom-macOS-arm64.dmg`，Intel 选择 `FocusBloom-macOS-x64.dmg`。可以在「苹果菜单 → 关于本机」查看芯片或处理器。
+1. 在 [GitHub Releases](https://github.com/Amy22707/FocusBloom/releases/latest) 下载对应的 DMG。Apple 芯片选择 `FocusBloom-macOS-arm64.dmg`，Intel 选择 `FocusBloom-macOS-x64.dmg`。可以在「苹果菜单 → 关于本机」查看芯片或处理器。
 2. 双击 DMG，把 `FocusBloom.app` 拖入「应用程序」，然后从「应用程序」打开。
 3. 此下载使用本地签名，没有 Apple Developer ID 签名或公证。若 macOS 阻止首次打开，先尝试启动一次，再到「系统设置 → 隐私与安全性」点「仍要打开」。参见 [Apple 的打开说明](https://support.apple.com/zh-cn/102445)。
 
 ## 功能与资料
+
+在新建待办时选好截止日期，再选每日、每周、每两周、每月或自选日期。每个截止日对应一条独立待办。完成一条后，日历中的这一次会显示对勾。首次进入各页时可按引导操作，之后可从「偏好设置 → 使用指南」重播。
 
 - 正计时、倒计时、番茄循环、暂停与休息，支持中断恢复、全屏、截图和自定义专注素材。少于 10 秒的专注不计入历史，正计时达到 24 小时后自动结束。
 - 项目、待办和日／周／月计划本。从事项开始专注时，专注记录保留其关联名称。

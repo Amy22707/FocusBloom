@@ -29,6 +29,15 @@ foreach ($platform in @('chromium', 'firefox')) {
     # Only the interstitial needs to be accessible from other sites.
     $manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $folder 'manifest.json') -Encoding utf8
     $zip = Join-Path $output "FocusBloom-$platform.zip"
-    Compress-Archive -Path (Join-Path $folder '*') -DestinationPath $zip
+    $archive = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($file in Get-ChildItem -LiteralPath $folder -File -Recurse) {
+            $entry = [System.IO.Path]::GetRelativePath($folder, $file.FullName).Replace('\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $archive, $file.FullName, $entry, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally {
+        $archive.Dispose()
+    }
     Write-Output "StoreArchive=$zip"
 }

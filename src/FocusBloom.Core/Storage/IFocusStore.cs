@@ -25,6 +25,7 @@ public interface IFocusStore
     void DeleteTodoFolder(Guid id);
     IReadOnlyList<TodoItem> GetTodos(bool includeDeleted = false);
     void SaveTodo(TodoItem todo);
+    void SaveTodos(IReadOnlyList<TodoItem> todos, FocusBloom.Core.Calendar.ReminderOptions? reminder);
     void DeleteTodo(Guid id);
     FocusOutcome? GetOutcome(Guid sessionId);
     IReadOnlyList<FocusOutcome> GetOutcomes();

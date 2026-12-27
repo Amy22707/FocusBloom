@@ -25,7 +25,7 @@ public sealed class CalendarPlanWindow : CalendarFormWindow
         _date = DateInput("DateInput", "计划日期", item?.Date ?? date);
         _start = AddTextInput("StartInput", "开始 / HH:mm", item?.Start.ToString("HH:mm") ?? "09:00");
         _minutes = AddTextInput("MinutesInput", "预计持续 / 分钟", (item?.Minutes ?? 30).ToString());
-        var todos = new[] { new Link(null, "不关联待办") }.Concat(main.Todos.Items.Select(row => new Link(row.Id, row.Title))).ToArray();
+        var todos = new[] { new Link(null, "不关联待办") }.Concat(main.Todos.Items.Select(row => new Link(row.Id, row.ChoiceLabel))).ToArray();
         _todo = Choice("TodoSelector", "关联待办（可选）", todos, todos.FirstOrDefault(link => link.Id == todoId), "Name");
         if (focusOnly) { _todo.Visibility = System.Windows.Visibility.Collapsed; Fields.Children[Fields.Children.Count - 2].Visibility = System.Windows.Visibility.Collapsed; }
         var projects = new[] { new Link(null, "不关联项目") }.Concat(main.Projects.Select(project => new Link(project.Id, $"{project.Category} / {project.Name}"))).ToArray();

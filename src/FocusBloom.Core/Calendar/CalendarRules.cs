@@ -44,6 +44,13 @@ public static class CalendarRules
     }
     public static DateOnly? NextDate(DateEvent item, DateOnly today) => item.Repeat == DateRepeat.None || today <= item.Date
         ? item.Date : Occurrences(item, today, today.AddYears(2)).Select(day => (DateOnly?)day).FirstOrDefault();
+    public static bool IsPast(DateEvent item, DateOnly today) =>
+        item.Mode == DateCountMode.CountUp ? item.Date < today : NextDate(item, today) is not { } next || next < today;
+
+    public static IEnumerable<DateEvent> OrderDateEvents(IEnumerable<DateEvent> items, DateOnly today) =>
+        items.OrderBy(item => IsPast(item, today)).ThenByDescending(item => item.Pinned)
+            .ThenBy(item => IsPast(item, today) ? -(item.RepeatUntil ?? item.Date).DayNumber : NextDate(item, today)?.DayNumber)
+            .ThenBy(item => item.Time);
     public static DateTimeOffset ReminderAt(DateOnly date, TimeOnly? time, ReminderOptions options)
     {
         var local = date.ToDateTime(time ?? options.DayTime ?? new TimeOnly(8, 0));

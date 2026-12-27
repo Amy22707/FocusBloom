@@ -170,7 +170,7 @@
                                             <Path Data="M 2,5 L 9,5 L 12,8 L 22,8 L 22,21 L 2,21 Z" Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource AccentSoftBrush}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.5" Margin="0,4,8,0" />
                                             <StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" /><TextBlock Text="{Binding CountText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0" /></StackPanel>
                                             <present:ReorderButton Grid.Column="2" VerticalAlignment="Top" ReorderRequested="FolderOrder_Requested" />
-                                            <Button Grid.Column="3" Click="EditFolder_Click" Style="{StaticResource FolderMenuButton}" VerticalAlignment="Top" ToolTip="{present:Translate '修改或删除文件夹'}" />
+                                            <Button Grid.Column="3" Click="EditFolder_Click" Style="{StaticResource CompactMenuButton}" VerticalAlignment="Top" ToolTip="{present:Translate '修改或删除文件夹'}" />
                                         </Grid>
                                     </DataTemplate></ListBox.ItemTemplate>
                                 </ListBox>
@@ -197,7 +197,7 @@
                                             <Border present:GroupDragDrop.Source="True" LayoutTransform="{DynamicResource ProjectCardTransform}" Height="120" Padding="12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="14" Background="{DynamicResource FieldBrush}">
                                                 <StackPanel>
                                                     <DockPanel Margin="0,0,0,8">
-                                                        <Button DockPanel.Dock="Right" Content="···" Click="EditProject_Click" Width="26" Height="26" Padding="0" FontSize="16" VerticalAlignment="Top" HorizontalAlignment="Right" Background="Transparent" ToolTip="{present:Translate '修改或删除项目'}" />
+                                                        <Button Style="{StaticResource CompactMenuButton}" DockPanel.Dock="Right" Click="EditProject_Click" VerticalAlignment="Top" HorizontalAlignment="Right" ToolTip="{present:Translate '修改或删除项目'}" />
                                                         <present:ReorderButton DockPanel.Dock="Right" VerticalAlignment="Top" ReorderRequested="ProjectOrder_Requested" />
                                                         <Border Background="{DynamicResource SubtleBrush}" Width="32" Height="32" CornerRadius="8" HorizontalAlignment="Left"><Path Data="M 3,1 L 16,1 L 23,8 L 23,31 L 3,31 Z M 16,1 L 16,8 L 23,8" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentSoftBrush}" StrokeThickness="1.5" Margin="9,6" /></Border>
                                                     </DockPanel>
@@ -420,6 +420,14 @@
                                     <TextBlock Text="{present:Translate '关闭窗口进入托盘，计时继续。退出时结束专注并保存记录。'}" Foreground="{DynamicResource MutedBrush}" FontSize="12" VerticalAlignment="Center" />
                                 </DockPanel></Border>
                             </Expander>
+                            <Expander x:Name="GuideSettingsSection" Style="{StaticResource SettingsSection}">
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <ComboBox x:Name="GuideTopicSelector" HorizontalAlignment="Left" MinWidth="180" Margin="0,0,0,12" />
+                                        <Button x:Name="ReplayGuideButton" Click="ReplayGuide_Click" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" />
+                                    </StackPanel>
+                                </Border>
+                            </Expander>
                             <Expander x:Name="AboutSettingsSection" Header="{present:Translate '关于'}" Style="{StaticResource SettingsSection}">
                                 <Border Style="{StaticResource Card}" Margin="0,8,0,0"><StackPanel>
                                     <TextBlock Text="{present:Translate '一刻专注是一款 Windows 专注与学习管理软件，把项目、待办、计时和复盘放在一起。'}" />
@@ -454,6 +462,26 @@
         <ContentControl x:Name="BrowserFullscreenHost" />
     </Border>
     <Button x:Name="ExitContentFullscreenButton" Content="{present:Translate '返回窗口 · Esc'}" Click="ToggleFullscreen_Click" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,18,0" Padding="12,7" FontSize="11" Visibility="{Binding ContentFullscreen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVisibility}}" />
+    <Grid x:Name="GuideOverlay" Panel.ZIndex="30" Background="Transparent" Visibility="Collapsed"
+          KeyboardNavigation.TabNavigation="Cycle">
+        <present:GuideSpotlight x:Name="GuideMask" IsHitTestVisible="False" />
+        <Border x:Name="GuideCard" Style="{StaticResource Card}" Width="420" Padding="20"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel>
+                <TextBlock x:Name="GuideProgress" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,5" />
+                <TextBlock x:Name="GuideHeading" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <StackPanel x:Name="GuideInstructions" />
+                <Button x:Name="GuideAction" Click="GuideAction_Click" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                <DockPanel Margin="0,12,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="GuidePrevious" Click="PreviousGuide_Click" Margin="0,0,8,0" />
+                        <Button x:Name="GuideNext" Click="NextGuide_Click" Style="{StaticResource PrimaryButton}" />
+                    </StackPanel>
+                    <Button x:Name="GuideSkip" Click="SkipGuide_Click" HorizontalAlignment="Left" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
     <Border x:Name="ScreenshotToast" Visibility="Collapsed" Panel.ZIndex="20" IsHitTestVisible="False"
             HorizontalAlignment="Center" VerticalAlignment="Top" Margin="20,16" MaxWidth="600" Padding="14,9"
             Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="12">

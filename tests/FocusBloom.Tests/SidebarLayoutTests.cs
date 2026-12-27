@@ -32,6 +32,8 @@ public sealed class SidebarLayoutTests
                 var folder = new TodoFolder(Guid.NewGuid(), "课程学习", "学习");
                 store.SaveTodoCategory(folder.Category);
                 store.SaveTodoFolder(folder);
+                store.SaveTodo(new TodoItem(Guid.NewGuid(), folder.Id, "CV Lab3", DueDate: new DateOnly(2026, 11, 22)));
+                store.SaveSetting("ui.guide.tour.todos", "True");
                 model = new MainViewModel(store);
                 model.Typography.InterfaceSizePercent = 120;
                 model.Typography.InterfaceFont = model.Typography.InterfaceFonts.Single(font => font.Family == "KaiTi");
@@ -39,6 +41,7 @@ public sealed class SidebarLayoutTests
                 window.Show();
                 model.Navigation.Items.Single(item => item.Key == "todos").OpenCommand.Execute(null);
                 model.Todos.SelectedFolder = model.Todos.Folders.Single(item => item.Id == folder.Id);
+                model.Todos.ViewMode = "列表";
                 Flush();
                 var page = (TodosView)window.FindName("TodoPage");
                 var list = (ListBox)page.FindName("TodoFolderList");
@@ -48,8 +51,15 @@ public sealed class SidebarLayoutTests
                 Assert.Equal(24, action.ActualWidth, 2);
                 Assert.True(label.ActualWidth > 80);
                 Assert.Equal(folder.Name, label.ToolTip);
-                var icon = Descendants<System.Windows.Shapes.Path>(action).Single();
-                Assert.Equal(14, icon.ActualWidth, 2);
+                var cardMenu = Descendants<Button>(page).Single(item => item.Name == "TodoCardMenuButton");
+                foreach (var menu in new[] { action, cardMenu })
+                {
+                    Assert.Equal(24, menu.ActualWidth, 2);
+                    Assert.Equal(24, menu.ActualHeight, 2);
+                    var icon = Descendants<System.Windows.Shapes.Path>(menu).Single();
+                    Assert.Equal(11, icon.ActualWidth, 2);
+                    Assert.Equal(3, icon.ActualHeight, 2);
+                }
 
                 var splitter = (SidebarSplitter)page.FindName("TodoSidebarSplitter");
                 Drag(splitter, 80);
@@ -80,6 +90,8 @@ public sealed class SidebarLayoutTests
                 }
                 finally { reopened.Media.Dispose(); }
                 model.Navigation.Items.Single(item => item.Key == "todos").OpenCommand.Execute(null); Flush();
+                Descendants<Button>(page).Single(item => item.Name == "TodoCardMenuButton").Focus();
+                Flush();
                 GoalsUiTests.Save(window, "sidebar-compact-actions.png");
             }
             finally

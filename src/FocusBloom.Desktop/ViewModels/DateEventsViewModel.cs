@@ -20,6 +20,7 @@ public sealed class DateEventRow(DateEvent item, DateOnly today) : ObservableObj
     public DateEvent Item { get; } = item;
     public string Title => Item.Title;
     public DateOnly? Next => CalendarRules.NextDate(Item, today);
+    public string Section => UiText.Get(CalendarRules.IsPast(Item, today) ? "已过去" : "今天及以后");
     public int Days => Item.Mode == DateCountMode.CountUp ? today.DayNumber - Item.Date.DayNumber : (Next ?? Item.Date).DayNumber - today.DayNumber;
     public string Number => Item.Mode == DateCountMode.Countdown && Item.Repeat != DateRepeat.None && Next is null ? "—" : Math.Abs(Days).ToString();
     public string Label => UiText.Get(Item.Mode == DateCountMode.Countdown && Item.Repeat != DateRepeat.None && Next is null ? "循环已结束" : Item.Mode == DateCountMode.CountUp ? Days >= 0 ? "已经" : "距离开始" : Days >= 0 ? "还有" : "已过去");
@@ -96,7 +97,7 @@ public sealed class DateEventsViewModel : ObservableObject
     public void Reload()
     {
         Items.Clear(); var today = DateOnly.FromDateTime(DateTime.Today);
-        foreach (var item in _store.GetDateEvents().OrderByDescending(item => item.Pinned).ThenBy(item => CalendarRules.NextDate(item, today))) Items.Add(new(item, today));
+        foreach (var item in CalendarRules.OrderDateEvents(_store.GetDateEvents(), today)) Items.Add(new(item, today));
         var selected = _selected?.Name; GroupNames.Clear(); GroupChoices.Clear(); GroupChoices.Add(new(null));
         foreach (var name in _store.GetDateGroups()) GroupNames.Add(name);
         CollectionOrder.Apply(GroupNames, _groupOrder, name => name);

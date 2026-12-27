@@ -167,13 +167,19 @@ internal sealed partial class MainWindow
                 foreach (var todo in _store.GetTodos().OrderBy(item => item.Status == TodoStatus.Completed))
                 {
                     if (prefs.View == "四象限") body.Children.Add(Label(T((todo.Important ? "重要" : "不重要") + " · " + (todo.Urgent ? "紧急" : "不紧急"), (todo.Important ? "Important" : "Not important") + " · " + (todo.Urgent ? "Urgent" : "Not urgent")), 11));
-                    var check = new CheckBox { Content = todo.Title, IsChecked = todo.Status == TodoStatus.Completed };
-                    check.IsCheckedChanged += (_, _) => { _store.SaveTodo(todo with { Status = check.IsChecked == true ? TodoStatus.Completed : TodoStatus.Pending, CompletedAt = check.IsChecked == true ? DateTimeOffset.Now : null }); RefreshWidgets(true); };
+                    var title = todo.DueDate is { } due ? $"{todo.Title} · {due:MM-dd} {todo.DueTime:HH:mm}".TrimEnd() : todo.Title;
+                    var check = new CheckBox { Content = title, IsChecked = todo.Status == TodoStatus.Completed };
+                    check.IsCheckedChanged += (_, _) =>
+                    {
+                        _store.SaveTodo(todo with { Status = check.IsChecked == true ? TodoStatus.Completed : TodoStatus.Pending, CompletedAt = check.IsChecked == true ? DateTimeOffset.Now : null });
+                        if (_section is 2 or 4) Refresh();
+                        RefreshWidgets(true);
+                    };
                     body.Children.Add(check);
                 }
                 break;
             case "Dates":
-                foreach (var item in _store.GetDateEvents().OrderBy(item => CalendarRules.NextDate(item, Today)))
+                foreach (var item in CalendarRules.OrderDateEvents(_store.GetDateEvents(), Today))
                 {
                     var date = CalendarRules.NextDate(item, Today) ?? item.Date; var delta = date.DayNumber - Today.DayNumber;
                     body.Children.Add(Label(item.Title, 15, true));
@@ -207,7 +213,7 @@ internal sealed partial class MainWindow
             case "Calendar":
                 var first = prefs.View == "月" ? Month(window.Day) : prefs.View == "周" ? CalendarRules.Monday(window.Day) : window.Day;
                 var last = prefs.View == "月" ? MonthEnd(window.Day) : prefs.View == "周" ? first.AddDays(6) : first;
-                foreach (var entry in Entries(first, last)) body.Children.Add(Label($"{entry.Date:MM-dd} {entry.Start:HH:mm}\n{entry.Title}"));
+                foreach (var entry in Entries(first, last)) body.Children.Add(Label($"{entry.Date:MM-dd} {entry.Start:HH:mm}\n{CalendarTitle(entry)}"));
                 break;
         }
     }

@@ -18,6 +18,7 @@ namespace FocusBloom.Desktop.Views;
 
 public partial class StudyBrowserView : UserControl, IDisposable
 {
+    internal void SetGuideVisible(bool visible) => TabContent.Visibility = visible ? Visibility.Hidden : Visibility.Visible;
     private readonly ObservableCollection<BrowserTab> _tabs = [];
     private Task<CoreWebView2Environment>? _environment;
     private readonly string _userDataFolder;

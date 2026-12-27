@@ -1,12 +1,12 @@
 # 开发交接
 
-日期：2026年11月6日
+## 桌面版 1.0.2
 
-当前桌面版本包括独立计划本、事项级专注历史、五秒截图提示和随主题变化的月历。语言检查见[语言检查](localization-review.md)，安装和发布验收见[离线版验收状态](offline-readiness-review.md)。
+Windows 与 macOS 支持重复待办、按完成状态和日期分区、首次使用引导和同一资料库的窗口唤回。浏览器扩展独立使用 0.3.8。安装包和附件见 [GitHub Releases](https://github.com/Amy22707/FocusBloom/releases)。
 
-浏览器扩展 0.3.8 独立离线运行。公开安装包和附件见 [GitHub Releases](https://github.com/Amy22707/FocusBloom/releases)。本机覆盖前的备份位于被忽略的 artifacts/backups 目录。
+项目库的文件夹用来归类，选好具体项目后可进入专注计时。引导可在偏好设置中重播。每个重复截止日使用独立的待办 ID，分别关联提醒、子任务、专注和日历状态。
 
-## macOS 发布
+## 历史版本验证
 
 Mac 与 Windows 使用 1.0.1，同一 v1.0.1 Release 分发 Apple 芯片和 Intel DMG。macOS 运行 42286901190 已在两种架构通过 DMG 挂载、复制安装、CLI 和 Finder 启动，以及十个页面、计时规则、计划编辑、Windows 备份、WKWebView、桌面组件和原生提醒接口验证。对应远端 Mac 提交为 ec21d8ab3271fddee11bb686747f6fe0ad69e990。
 

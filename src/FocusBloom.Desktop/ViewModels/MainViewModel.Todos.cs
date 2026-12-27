@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
         var folderId = Todos.Items.FirstOrDefault(item => item.Id == selectedId)?.Item.FolderId ?? _selectedFocusTodoFolder.Id;
         if (folderId is null && Guid.TryParse(_store.GetSetting("focus.todoFolder"), out var savedFolder)) folderId = savedFolder;
         FocusTodoChoices.Clear(); FocusTodoChoices.Add(new(null, "不关联待办"));
-        foreach (var item in Todos.Items.OrderBy(item => item.Completed)) FocusTodoChoices.Add(new(item.Id, item.Title));
+        foreach (var item in Todos.Items.OrderBy(item => item.Completed)) FocusTodoChoices.Add(new(item.Id, item.ChoiceLabel));
         FocusTodoFolderChoices.Clear(); FocusTodoFolderChoices.Add(new(null, "不关联待办"));
         foreach (var folder in Todos.Folders) FocusTodoFolderChoices.Add(new(folder.Id, folder.Name));
         _selectedFocusTodoFolder = FocusTodoFolderChoices.FirstOrDefault(folder => folder.Id == folderId) ?? FocusTodoFolderChoices[0];

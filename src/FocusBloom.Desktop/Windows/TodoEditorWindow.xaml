@@ -16,6 +16,29 @@
                 <StackPanel><TextBlock Text="{loc:Translate '截止日期（可选）'}" Style="{StaticResource Caption}" /><DatePicker x:Name="DueDateInput" /></StackPanel>
                 <StackPanel Grid.Column="2"><TextBlock Text="{loc:Translate '时间 / HH:mm（可选）'}" Style="{StaticResource Caption}" /><TextBox x:Name="DueTimeInput" /></StackPanel>
             </Grid>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="16" /><ColumnDefinition Width="140" /></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="{loc:Translate '重复'}" Style="{StaticResource Caption}" />
+                    <ComboBox x:Name="RepeatSelector" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" x:Name="RepeatCountPanel" Visibility="Collapsed">
+                    <TextBlock Text="{loc:Translate '总次数（含首次）'}" Style="{StaticResource Caption}" />
+                    <TextBox x:Name="RepeatCountInput" Text="4" />
+                </StackPanel>
+            </Grid>
+            <StackPanel x:Name="ExtraDatesPanel" Visibility="Collapsed">
+                <DockPanel Margin="0,0,0,6">
+                    <Button x:Name="AddDateButton" Click="AddDate_Click" DockPanel.Dock="Right" Margin="10,0,0,0" Content="{loc:Translate '添加日期'}" />
+                    <DatePicker x:Name="ExtraDateInput" />
+                </DockPanel>
+                <WrapPanel x:Name="ExtraDates" />
+            </StackPanel>
+            <Border x:Name="RepeatSummary" Visibility="Collapsed" Background="{DynamicResource SubtleBrush}" CornerRadius="10" Padding="12,9" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock x:Name="RepeatPreview" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Translate '每次单独显示在日历中，可分别勾选、编辑或删除。'}" Margin="0,5,0,0" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
             <TextBlock Text="{loc:Translate '预计投入 / 分钟（可选）'}" Style="{StaticResource Caption}" /><TextBox x:Name="EstimateInput" Margin="0,0,0,14" />
             <TextBlock Text="{loc:Translate '备注'}" Style="{StaticResource Caption}" /><TextBox x:Name="NotesInput" AcceptsReturn="True" TextWrapping="Wrap" Height="85" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14" />
             <TextBlock Text="{loc:Translate '做到哪里 / 下一步'}" Style="{StaticResource Caption}" /><TextBox x:Name="ResumeInput" AcceptsReturn="True" TextWrapping="Wrap" Height="72" VerticalScrollBarVisibility="Auto" />

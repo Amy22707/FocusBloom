@@ -91,7 +91,7 @@ public partial class DesktopWidgetWindow
         foreach (var entry in entries)
         {
             var body = new StackPanel(); var time = entry.Start is { } at ? at.ToString("HH:mm") + (entry.End is { } until ? "—" + until.ToString("HH:mm") : "") : "全天"; body.Children.Add(Text(time, 10, true));
-            var title = Text(entry.Title, 12); title.FontWeight = FontWeights.SemiBold; title.Margin = new Thickness(0, 4, 0, 4); body.Children.Add(title);
+            var title = Text(entry.Completed ? "✓ " + entry.Title : entry.Title, 12); title.FontWeight = FontWeights.SemiBold; title.Margin = new Thickness(0, 4, 0, 4); body.Children.Add(title);
             if (entry.Detail.Length > 0) body.Children.Add(Text(entry.Detail, 10, true));
             var open = new Button { Content = body, Tag = entry, ToolTip = entry.Title + "\n" + time + "\n" + entry.Detail }; open.SetResourceReference(StyleProperty, "CompletionDateButton"); open.Click += (_, _) => _manager.OpenCalendarEntry(entry);
             var card = Card(open, 7); if (entry.Kind == "课程" && ColorConverter.ConvertFromString(entry.Color) is Color color) card.BorderBrush = new SolidColorBrush(color);

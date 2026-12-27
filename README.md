@@ -1,16 +1,18 @@
 # 一刻专注 · FocusBloom
 
-一刻专注是一款 Windows 专注与学习管理软件。把一个项目拆成待办，排进日历，从任务直接开始计时。开启严格模式后，可以按自己设置的名单限制其他软件的使用。结束后可以回看投入了多久、完成了什么，以及下次从哪里继续。
+一刻专注是一款适用于 Windows 和 macOS 的专注与学习管理软件。把一个项目拆成待办，排进日历，从任务直接开始计时。开启严格模式后，可以按自己设置的名单限制其他软件的使用。结束后可以回看投入了多久、完成了什么，以及下次从哪里继续。
 
-Windows x64 与 macOS · 离线版 · 无需注册
+[下载 1.0.2](https://github.com/Amy22707/FocusBloom/releases/latest) · Windows x64 与 macOS 14+ · 离线使用 · 无需注册
 
 ![「阅读」全屏专注计时，背景为「湖畔暮色」](docs/screenshots/focus.jpg)
 
 ## 下载与运行
 
-Mac 用户可下载 Apple 芯片或 Intel 的 DMG，参见 [macOS 安装与迁移](docs/macos.md)。
+**Mac** 在「关于本机」查看芯片类型，下载 [Apple 芯片版](https://github.com/Amy22707/FocusBloom/releases/latest/download/FocusBloom-macOS-arm64.dmg) 或 [Intel 版](https://github.com/Amy22707/FocusBloom/releases/latest/download/FocusBloom-macOS-x64.dmg)。打开 DMG，将 FocusBloom 拖进「应用程序」后启动。[macOS 安装与迁移](docs/macos.md)
 
-1. 打开 [GitHub Releases](https://github.com/Amy22707/FocusBloom/releases)，在 **Assets（资源）** 中下载 `FocusBloom-Windows-x64.msi`。
+**Windows**
+
+1. 下载 [Windows 安装包](https://github.com/Amy22707/FocusBloom/releases/latest/download/FocusBloom-Windows-x64.msi)。也可下载 [便携版](https://github.com/Amy22707/FocusBloom/releases/latest/download/FocusBloom-Windows-x64-Offline.zip)，完整解压后打开 `FocusBloom.exe`。
 2. 双击 MSI，按向导选择安装位置和是否创建桌面快捷方式。安装后可从开始菜单打开 FocusBloom，也可在完成页选择启动。
 3. 在「待办事项」创建一条任务，打开详情并选择「开始专注」。结束后，到「专注记录」查看投入、补记成果和下一步。
 
@@ -19,6 +21,15 @@ Mac 用户可下载 Apple 芯片或 Intel 的 DMG，参见 [macOS 安装与迁�
 内置学习浏览器需要 Microsoft Edge WebView2 Runtime。Windows 11 随系统预装，绝大多数 Windows 10 设备也已安装，通常可直接使用。访问网页需要网络。
 
 如果内置浏览器提示缺少运行时，可前往[微软官方下载页](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section)手动补装 Evergreen WebView2 Runtime。
+
+## 1.0.2 新功能
+
+- **重复待办** · 每周都要交的作业只需填写一次。选好首次截止日期和总次数，或自己指定几个日期。每次都能独立勾选、改期或删除，日历会显示对应的完成状态。
+- **分区查看** · 待办分为「未完成」和「已完成」。日期事项优先显示今天和未来的安排，已过去的放在下方。
+- **首次使用引导** · 按页面上的编号找到操作按钮。需要再看时，打开「偏好设置 → 使用指南」。
+- **窗口唤回** · 再次点击软件图标即可回到已打开的窗口。Windows 版同时缩小了卡片上的三点菜单。
+
+![每一期待办按截止日期单独显示，勾选后移到已完成区](docs/screenshots/tasks.png)
 
 ## 功能
 
@@ -30,9 +41,9 @@ Mac 用户可下载 Apple 芯片或 Intel 的 DMG，参见 [macOS 安装与迁�
 - **习惯与心情** · 在日视图一键打卡不同项目。用心情月历回看每天的状态，给复盘加文字和照片。
 - **记录与桌面组件** · 按日期和项目回看专注投入、成果与下一步。把计时、日历、习惯等组件放在桌面上。
 
-| 待办分组                                       | 日历安排                                        |
+| 日期事项                                       | 日历安排                                        |
 | ------------------------------------------ | ------------------------------------------- |
-| ![大学日常待办，包括高数作业和 Python 习题](docs/screenshots/tasks.png) | ![周日历中的开会、导师讨论和考试安排](docs/screenshots/calendar.png) |
+| ![按分组查看即将到来的日期与已过去的事项](docs/screenshots/dates.png) | ![周日历中的开会、导师讨论和考试安排](docs/screenshots/calendar.png) |
 | **习惯打卡**                                   | **心情月历**                                    |
 | ![习惯日视图和当天进度](docs/screenshots/habits.png) | ![心情月历和图文复盘](docs/screenshots/mood.png)     |
 
@@ -55,7 +66,7 @@ Mac 用户可下载 Apple 芯片或 Intel 的 DMG，参见 [macOS 安装与迁�
 
 ## 数据、备份与更新
 
-任务、计时记录、习惯和复盘保存在当前 Windows 用户的本机资料目录。离线版的核心功能无需联网。
+任务、计时记录、习惯和复盘保存在当前用户的本机资料目录。离线版的核心功能无需联网。
 
 - **备份与迁移** · 在「偏好设置 → 数据备份与恢复」导出 `.fbbak` 文件。手动和自动备份均包含自定义背景、声音、句子和复盘照片。换电脑时，在新电脑的同一页面恢复。
 - **退出** · 关闭窗口会将软件缩到系统托盘。要彻底退出，请右键托盘图标，选择「退出」。
@@ -63,7 +74,7 @@ Mac 用户可下载 Apple 芯片或 Intel 的 DMG，参见 [macOS 安装与迁�
 
 ## 反馈与致谢
 
-遇到问题可在 [GitHub Issues](https://github.com/Amy22707/FocusBloom/issues) 反馈。请附上 Windows 版本、软件版本和复现步骤，截图时记得遮盖私人信息。
+遇到问题可在 [GitHub Issues](https://github.com/Amy22707/FocusBloom/issues) 反馈。请附上操作系统版本、软件版本和复现步骤，截图时记得遮盖私人信息。
 
 软件图标由 [@芋鱼_yu](https://xhslink.cn/o/6cydnJJz1q1) 绘制，在此表示衷心感谢。
 

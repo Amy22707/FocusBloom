@@ -122,7 +122,15 @@ public sealed partial class StatisticsViewModel : ObservableObject
             ProjectChoices.Clear(); ProjectChoices.Add(new(UiText.Get("全部项目"))); foreach (var item in _projects.Where(item => _folder.Folder is null || item.Category == _folder.Folder)) ProjectChoices.Add(new(_folder.Folder is null ? item.Category + " / " + item.Name : item.Name, item.Id));
             _project = ProjectChoices.FirstOrDefault(item => item.Id == project) ?? ProjectChoices[0];
             var projects = ProjectFilter(); var linked = _records.Where(record => projects is null || projects.Contains(record.ProjectId)).Select(record => record.TodoId).ToHashSet();
-            TodoChoices.Clear(); TodoChoices.Add(new(UiText.Get("全部待办"))); foreach (var item in _todos.Where(item => projects is null || linked.Contains(item.Id) || item.PreferredProjectId is { } id && projects.Contains(id))) TodoChoices.Add(new((_folders.FirstOrDefault(folder => folder.Id == item.FolderId)?.Name ?? UiText.Get("历史文件夹")) + " / " + item.Title, item.Id));
+            TodoChoices.Clear();
+            TodoChoices.Add(new(UiText.Get("全部待办")));
+            var titles = _todos.ToLookup(item => item.Title, StringComparer.OrdinalIgnoreCase);
+            foreach (var item in _todos.Where(item => projects is null || linked.Contains(item.Id) || item.PreferredProjectId is { } id && projects.Contains(id)))
+            {
+                var folderName = _folders.FirstOrDefault(folder => folder.Id == item.FolderId)?.Name ?? UiText.Get("历史文件夹");
+                var label = new TodoRow(item, TimeSpan.Zero, titles[item.Title].Count() > 1).ChoiceLabel;
+                TodoChoices.Add(new($"{folderName} / {label}", item.Id));
+            }
             _todo = TodoChoices.FirstOrDefault(item => item.Id == todo) ?? TodoChoices[0];
             Notify(nameof(SelectedFolder)); Notify(nameof(SelectedProject)); Notify(nameof(SelectedTodo));
         }

@@ -71,8 +71,8 @@ public sealed class GroupedWorkspaceTests
                 var pending = new TodoItem(Guid.NewGuid(), a.Id, "复习"); var completed = new TodoItem(Guid.NewGuid(), a.Id, "已读", Status: TodoStatus.Completed);
                 store.SaveTodo(completed); store.SaveTodo(pending); store.SaveTodo(new(Guid.NewGuid(), b.Id, "购物"));
                 var todos = new TodoLibraryViewModel(store, _ => { }, _ => true) { SelectedFolder = a }; Assert.Equal(2, todos.VisibleItems.Count); Assert.True(todos.VisibleItems.Last().Completed);
-                todos.ListScope = "全部文件夹"; Assert.Equal(3, todos.VisibleItems.Count); Assert.True(todos.ShowGroupedList); var group = todos.FolderGroups.Single(item => item.Folder.Id == a.Id); Assert.Single(group.Pending); Assert.Single(group.Completed); Assert.False(group.CompletedExpanded); group.CompletedExpanded = true;
-                todos.Reload(); Assert.True(todos.FolderGroups.Single(item => item.Folder.Id == a.Id).CompletedExpanded);
+                todos.ListScope = "全部文件夹"; Assert.Equal(3, todos.VisibleItems.Count); Assert.True(todos.ShowGroupedList); var group = todos.FolderGroups.Single(item => item.Folder.Id == a.Id); Assert.Single(group.Pending); Assert.Single(group.Completed); Assert.True(group.CompletedExpanded); group.CompletedExpanded = false;
+                todos.Reload(); Assert.False(todos.FolderGroups.Single(item => item.Folder.Id == a.Id).CompletedExpanded);
                 todos.ViewMode = "四象限"; todos.QuadrantScope = "当前文件夹"; Assert.Equal(2, todos.VisibleItems.Count); todos.ViewMode = "列表"; Assert.Equal(3, todos.VisibleItems.Count);
                 todos = new(store, _ => { }, _ => true); Assert.Equal("全部文件夹", todos.ListScope); Assert.Equal("当前文件夹", todos.QuadrantScope);
                 var project = new FocusProject(Guid.NewGuid(), "散步", "生活", "#718578"); store.SaveProject(project); main = new(store); main.ProjectLibraryScope = "全部文件夹";
@@ -110,7 +110,7 @@ public sealed class GroupedWorkspaceTests
                 InDialog<DateEventEditorWindow>(() => Click(dateButton), dialog => { ((ComboBox)dialog.FindName("DateGroupSelector")).SelectedItem = "生活"; Click((Button)dialog.FindName("SaveButton")); }); Flush();
                 Assert.Equal("生活", store.GetDateEvents().Single(item => item.Id == dateId).Group);
                 InDialog<DateGroupWindow>(() => Click((Button)dates.FindName("NewDateGroupButton")), dialog => { ((TextBox)dialog.FindName("NameInput")).Text = "临时分组"; Click((Button)dialog.FindName("SaveButton")); }); Flush(); Assert.Contains("临时分组", main.DateEvents.GroupNames);
-                var edit = Children<Button>(board).Single(item => item.Content as string == "···" && item.DataContext is DateEventGroup { Name: "临时分组" });
+                var edit = Children<Button>(board).Single(item => item.ToolTip as string == "修改或删除分组" && item.DataContext is DateEventGroup { Name: "临时分组" });
                 InDialog<DateGroupWindow>(() => Click(edit), dialog =>
                 {
                     InDialog<ConfirmDeletionWindow>(() => Click((Button)dialog.FindName("DeleteButton")), confirmation => { Assert.Contains("移至", ((TextBlock)confirmation.FindName("DeletionMessage")).Text); confirmation.Close(); }); Assert.Contains("临时分组", store.GetDateGroups());
@@ -121,9 +121,9 @@ public sealed class GroupedWorkspaceTests
                 Assert.True(main.Todos.ShowGroupedList); Assert.Contains(Children<TextBlock>(todoBoard), item => item.Text == "去图书馆");
                 var todoScroll = Children<ScrollViewer>(todoBoard).Single(item => item.Tag is Guid id && id == a.Id); Assert.True(todoScroll.ScrollableHeight > 0); todoScroll.ScrollToVerticalOffset(150); Flush(); var offset = todoScroll.VerticalOffset;
                 Assert.All(Children<Border>(todoScroll).Where(item => item.Name == "TodoCardSurface"), item => Assert.Equal(104, item.ActualHeight));
-                var row = Children<Button>(todoScroll).First(item => item.Content as string == "···" && item.DataContext is TodoRow);
+                var row = Children<Button>(todoScroll).First(item => item.Name == "TodoCardMenuButton" && item.DataContext is TodoRow);
                 InDialog<TodoEditorWindow>(() => Click(row), dialog => Click((Button)dialog.FindName("SaveButton"))); Flush(); todoScroll = Children<ScrollViewer>(todoBoard).Single(item => item.Tag is Guid id && id == a.Id); Assert.Equal(offset, todoScroll.VerticalOffset);
-                var completed = Children<Expander>(todoBoard).Single(item => item.DataContext is TodoFolderGroup group && group.Folder.Id == a.Id); Assert.False(completed.IsExpanded); completed.IsExpanded = true; Flush(); todoScroll.ScrollToEnd(); Flush(); Assert.Equal(todoScroll.ScrollableHeight, todoScroll.VerticalOffset);
+                var completed = Children<Expander>(todoBoard).Single(item => item.DataContext is TodoFolderGroup group && group.Folder.Id == a.Id); Assert.True(completed.IsExpanded); completed.IsExpanded = false; Flush(); completed.IsExpanded = true; Flush(); todoScroll.ScrollToEnd(); Flush(); Assert.Equal(todoScroll.ScrollableHeight, todoScroll.VerticalOffset);
                 todoScroll.ScrollToTop(); Flush(); GoalsUiTests.Save(window, "groups-todos-light.png");
                 main.SelectedAppearanceMode = main.AppearanceModes.Single(item => item.Mode == AppearanceMode.Dark); window.Width = 900; window.Height = 560; Flush(); Assert.True(((ScrollViewer)todos.FindName("TodoGroupsViewport")).ScrollableWidth > 0); GoalsUiTests.Save(window, "groups-todos-dark-compact.png");
                 main.Todos.ListScope = "当前文件夹"; main.Todos.SelectedFolder = main.Todos.Folders.Single(item => item.Id == b.Id); Flush(); Assert.Single(((ListBox)todos.FindName("TodoList")).Items);

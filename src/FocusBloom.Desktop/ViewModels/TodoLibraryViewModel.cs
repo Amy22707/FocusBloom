@@ -5,16 +5,19 @@ using System.Linq;
 using System.Text.Json;
 using FocusBloom.Core.Storage;
 using FocusBloom.Core.Todos;
+using FocusBloom.Core.Calendar;
 using FocusBloom.Desktop.Presentation;
 
 namespace FocusBloom.Desktop.ViewModels;
 
-public sealed class TodoRow(TodoItem item, TimeSpan invested) : ObservableObject
+public sealed class TodoRow(TodoItem item, TimeSpan invested, bool showDeadlineInChoices = false) : ObservableObject
 {
     public TodoItem Item { get; } = item;
     public Guid Id => Item.Id;
     public string Title => Item.Title;
     public bool Completed => Item.Status == TodoStatus.Completed;
+    public string Section => UiText.Get(Completed ? "已完成" : "未完成");
+    public string ChoiceLabel => showDeadlineInChoices && Item.DueDate is not null ? $"{Title} · {DueText}" : Title;
     internal string StatusKey => Item.Status switch { TodoStatus.InProgress => "进行中", TodoStatus.Completed => "已完成", _ => "待办" };
     public string StatusText => UiText.Get(StatusKey);
     public string PriorityText => UiText.Get(Item.Priority switch { TodoPriority.High => "高优先级", TodoPriority.Low => "低优先级", _ => "普通优先级" });
@@ -57,13 +60,15 @@ public sealed class TodoFolderGroup : ObservableObject
     public IReadOnlyList<TodoRow> Completed { get; }
     public string CountText => UiText.Format("{0} 项", Pending.Count + Completed.Count);
     public string CompletedLabel => UiText.Format("已完成 · {0}", Completed.Count);
+    public string PendingLabel => UiText.Format("未完成 · {0}", Pending.Count);
+    public bool HasPending => Pending.Count > 0;
     public bool HasCompleted => Completed.Count > 0;
     public bool IsEmpty => Pending.Count + Completed.Count == 0;
     public bool CompletedExpanded { get => _completedExpanded; set { _completedExpanded = value; _store.SaveSetting("ui.todos.completedExpanded." + Folder.Id, value.ToString()); Notify(); } }
     public TodoFolderGroup(TodoFolder folder, IEnumerable<TodoRow> items, IFocusStore store, bool completedOnly)
     {
         _store = store; Folder = folder; var rows = items.ToArray(); Pending = rows.Where(item => !item.Completed).ToArray(); Completed = rows.Where(item => item.Completed).ToArray();
-        _completedExpanded = completedOnly || store.GetSetting("ui.todos.completedExpanded." + folder.Id) == "True";
+        _completedExpanded = completedOnly || store.GetSetting("ui.todos.completedExpanded." + folder.Id) != "False";
     }
 }
 
@@ -155,8 +160,12 @@ public sealed class TodoLibraryViewModel : ObservableObject
         foreach (var name in _store.GetTodoCategories()) Categories.Add(name);
         foreach (var folder in _store.GetTodoFolders()) Folders.Add(folder);
         var records = _store.GetRecords();
-        foreach (var item in _store.GetTodos()) Items.Add(new(item,
-            TimeSpan.FromTicks(records.Where(record => record.TodoId == item.Id).Sum(record => record.FocusDuration.Ticks))));
+        var todos = _store.GetTodos();
+        var titles = todos.ToLookup(item => item.Title, StringComparer.OrdinalIgnoreCase);
+        var invested = records.Where(record => record.TodoId.HasValue).GroupBy(record => record.TodoId!.Value)
+            .ToDictionary(group => group.Key, group => TimeSpan.FromTicks(group.Sum(record => record.FocusDuration.Ticks)));
+        foreach (var item in todos)
+            Items.Add(new(item, invested.GetValueOrDefault(item.Id), titles[item.Title].Count() > 1));
         CollectionOrder.Apply(Categories, _order.Categories, name => name);
         CollectionOrder.Apply(Folders, _order.Folders, folder => folder.Id);
         CollectionOrder.Apply(Items, _order.Items, item => item.Id);
@@ -221,15 +230,24 @@ public sealed class TodoLibraryViewModel : ObservableObject
         }
         catch (Exception ex) { _report($"文件夹保存失败：{ex.Message}"); return null; }
     }
-    public bool SaveItem(TodoItem item)
+    public bool SaveItem(TodoItem item) => SaveItems([item], null);
+    public bool SaveItems(IReadOnlyList<TodoItem> items, ReminderOptions? reminder)
     {
-        item = item with { Title = item.Title.Trim() };
-        if (item.Title.Length == 0 || Items.Any(row => row.Id != item.Id && row.Item.FolderId == item.FolderId && Same(row.Title, item.Title)))
-        { _report("请填写该文件夹内不重复的事项名称。"); return false; }
+        var batch = items.Select(item => item with { Title = item.Title.Trim() }).ToArray();
+        if (batch.Length == 0 || batch.Any(item => item.Title.Length == 0))
+        { _report(UiText.Get("请填写待办名称。")); return false; }
+        foreach (var item in batch)
+        {
+            var previous = Items.FirstOrDefault(row => row.Id == item.Id)?.Item;
+            if (previous is not null && previous.FolderId == item.FolderId && Same(previous.Title, item.Title)
+                && previous.DueDate == item.DueDate && previous.DueTime == item.DueTime) continue;
+            if (Items.Any(row => TodoSchedule.Conflicts(item, row.Item)))
+            { _report(UiText.Get("文件夹中已有同名待办，请使用不同的截止日期或时间。")); return false; }
+        }
         try
         {
-            _store.SaveTodo(item); Reload();
-            if (Folders.FirstOrDefault(folder => folder.Id == item.FolderId) is { } folder) { SelectedCategory = folder.Category; SelectedFolder = folder; }
+            _store.SaveTodos(batch, reminder); Reload();
+            if (Folders.FirstOrDefault(folder => folder.Id == batch[0].FolderId) is { } folder) { SelectedCategory = folder.Category; SelectedFolder = folder; }
             SaveOrder(); _report("待办事项已保存。"); return true;
         }
         catch (Exception ex) { _report($"待办保存失败：{ex.Message}"); return false; }

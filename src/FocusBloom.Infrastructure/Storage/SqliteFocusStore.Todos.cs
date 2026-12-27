@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using FocusBloom.Core.Focus;
 using FocusBloom.Core.Todos;
+using FocusBloom.Core.Calendar;
 using Microsoft.Data.Sqlite;
 
 namespace FocusBloom.Infrastructure.Storage;
@@ -90,10 +91,22 @@ public sealed partial class SqliteFocusStore
             reader.IsDBNull(14) ? null : JsonSerializer.Deserialize<TodoStep[]>(reader.GetString(14), CalendarJson)));
         return todos;
     }
-    public void SaveTodo(TodoItem todo)
+    public void SaveTodo(TodoItem todo) => SaveTodos([todo], null);
+    public void SaveTodos(IReadOnlyList<TodoItem> todos, ReminderOptions? reminder)
     {
         using var connection = Open(); using var transaction = connection.BeginTransaction();
-        SaveTodo(connection, transaction, todo);
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "INSERT INTO settings(key,value) VALUES($key,$value) ON CONFLICT(key) DO UPDATE SET value=excluded.value";
+        var key = command.Parameters.Add("$key", SqliteType.Text);
+        if (reminder is not null) command.Parameters.AddWithValue("$value", JsonSerializer.Serialize(reminder, CalendarJson));
+        foreach (var todo in todos)
+        {
+            SaveTodo(connection, transaction, todo);
+            if (reminder is null) continue;
+            key.Value = $"reminder.待办.{todo.Id}";
+            command.ExecuteNonQuery();
+        }
         transaction.Commit();
     }
     private static void SaveTodo(Microsoft.Data.Sqlite.SqliteConnection connection, Microsoft.Data.Sqlite.SqliteTransaction transaction, TodoItem todo)

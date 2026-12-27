@@ -37,7 +37,12 @@ internal sealed partial class MainWindow
         var folder = new TodoFolder(Guid.NewGuid(), "Courses", "Sample");
         _store.SaveTodoCategory(folder.Category); _store.SaveTodoFolder(folder);
         var todo = new TodoItem(Guid.NewGuid(), folder.Id, "Math assignment", DueDate: Today);
-        _store.SaveTodo(todo);
+        var weekly = TodoSchedule.Expand(todo, TodoSchedule.Dates(Today, TodoRepeat.Weekly, 4, []));
+        _store.SaveTodos(weekly, null);
+        _store.SaveTodo(weekly[0] with { Status = TodoStatus.Completed });
+        var deadlines = Entries(Today, Today.AddDays(21)).Where(entry => entry.Kind == "待办").ToArray();
+        if (deadlines.Length != 4 || deadlines.Single(entry => entry.Completed).Id != todo.Id)
+            throw new InvalidOperationException("The calendar must track each weekly deadline independently.");
         var item = new ChecklistEntry(Guid.NewGuid(), "Read a chapter", false);
         var plan = new PeriodicChecklist(_store);
         var scope = ChecklistScope.For(ChecklistPeriod.Day, Today);

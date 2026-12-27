@@ -23,10 +23,11 @@ public partial class TodoEditorWindow : Window
     private readonly TodoItem? _item;
     private readonly ReminderSettingsControl _reminder;
     private readonly List<(TextBox Title, CheckBox Done)> _steps = [];
+    private readonly SortedSet<DateOnly> _extraDates = [];
     public TodoEditorWindow(MainViewModel main, TodoItem? item = null, bool important = false, bool urgent = false, Guid? initialFolderId = null)
     {
         InitializeComponent(); WindowAppearance.Attach(this); _main = main; _item = item;
-        EditorHeading.Text = item is null ? "新建待办" : "编辑待办";
+        Title = EditorHeading.Text = UiText.Get(item is null ? "新建待办" : "编辑待办");
         FolderSelector.ItemsSource = main.Todos.Folders.Select(folder => new FolderChoice(folder.Id, folder.Name)).ToArray();
         FolderSelector.SelectedItem = FolderSelector.Items.Cast<FolderChoice>().FirstOrDefault(folder => folder.Id == (item?.FolderId ?? initialFolderId ?? main.Todos.SelectedFolder?.Id));
         var projects = main.Projects.Select(project => new ProjectChoice(project.Id, $"{project.Category} / {project.Name}")).Prepend(new(null, "不关联项目")).ToList();
@@ -47,6 +48,59 @@ public partial class TodoEditorWindow : Window
         ImportantInput.IsChecked = item?.Important ?? important; UrgentInput.IsChecked = item?.Urgent ?? urgent;
         _reminder = new(item is null ? new ReminderOptions() : main.Calendar.Store.GetReminderOptions("待办", item.Id)); ReminderArea.Children.Add(_reminder);
         DueDateInput.SelectedDateChanged += (_, _) => ReminderPreview(); DueTimeInput.TextChanged += (_, _) => ReminderPreview(); ReminderPreview();
+        RepeatSelector.ItemsSource = new[] { "不重复", "每日", "每周", "每两周", "每月", "自选日期" }.Select(UiText.Get).ToArray();
+        RepeatSelector.SelectedIndex = 0;
+        RepeatSelector.SelectionChanged += (_, _) => UpdateRepeatPreview();
+        RepeatCountInput.TextChanged += (_, _) => UpdateRepeatPreview();
+        DueDateInput.SelectedDateChanged += (_, _) => UpdateRepeatPreview();
+    }
+    private TodoRepeat Repeat => (TodoRepeat)RepeatSelector.SelectedIndex;
+
+    private void AddDate_Click(object sender, RoutedEventArgs e)
+    {
+        if (ExtraDateInput.SelectedDate is not { } selected) { ExtraDateInput.IsDropDownOpen = true; return; }
+        var date = DateOnly.FromDateTime(selected);
+        if (DueDateInput.SelectedDate == selected || !_extraDates.Add(date))
+        {
+            RepeatPreview.Text = UiText.Get("这个日期已添加。");
+            return;
+        }
+        ExtraDateInput.SelectedDate = null;
+        UpdateRepeatPreview();
+    }
+
+    private IReadOnlyList<DateOnly>? UpdateRepeatPreview()
+    {
+        RepeatCountPanel.Visibility = Repeat is TodoRepeat.Once or TodoRepeat.Custom ? Visibility.Collapsed : Visibility.Visible;
+        ExtraDatesPanel.Visibility = Repeat == TodoRepeat.Custom ? Visibility.Visible : Visibility.Collapsed;
+        RepeatSummary.Visibility = Repeat == TodoRepeat.Once ? Visibility.Collapsed : Visibility.Visible;
+        if (Repeat == TodoRepeat.Once) return [];
+        ExtraDates.Children.Clear();
+        if (Repeat == TodoRepeat.Custom)
+        {
+            foreach (var day in _extraDates)
+            {
+                var chip = new Button { Content = $"{day:yyyy-MM-dd}  ×", Padding = new Thickness(8, 4, 8, 4),
+                    Margin = new Thickness(0, 0, 6, 6), ToolTip = UiText.Get("移除") };
+                chip.Click += (_, _) => { _extraDates.Remove(day); UpdateRepeatPreview(); };
+                ExtraDates.Children.Add(chip);
+            }
+        }
+        if (DueDateInput.SelectedDate is not { } first)
+        { RepeatPreview.Text = UiText.Get("请先选择截止日期。"); return null; }
+        int.TryParse(RepeatCountInput.Text, out var count);
+        if (Repeat == TodoRepeat.Custom && !_extraDates.Any(day => day != DateOnly.FromDateTime(first)))
+        { RepeatPreview.Text = UiText.Get("请再添加一个不同的截止日期。"); return null; }
+        try
+        {
+            var dates = TodoSchedule.Dates(DateOnly.FromDateTime(first), Repeat, count, _extraDates);
+            var preview = string.Join(UiText.IsEnglish ? ", " : "、", dates.Take(4).Select(day => day.ToString("M/d", CultureInfo.InvariantCulture)));
+            if (dates.Count > 4) preview += $" … {dates[^1]:yyyy/M/d}";
+            RepeatPreview.Text = UiText.Format("共 {0} 次 · {1}", dates.Count, preview);
+            return dates;
+        }
+        catch (ArgumentOutOfRangeException)
+        { RepeatPreview.Text = UiText.Get("总次数须为 2 至 365 次，日期须在有效范围内。"); return null; }
     }
     private void ReminderPreview() => _reminder.SetOccurrence(DueDateInput.SelectedDate is { } date ? DateOnly.FromDateTime(date) : null,
         TimeOnly.TryParseExact(DueTimeInput.Text.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null);
@@ -73,8 +127,10 @@ public partial class TodoEditorWindow : Window
             Steps: _steps.Where(step => !string.IsNullOrWhiteSpace(step.Title.Text))
                 .Select(step => new TodoStep(step.Title.Text.Trim(), step.Done.IsChecked == true)).ToArray());
         if (!_reminder.TryGetOptions(out var reminder)) { ValidationMessage.Text = UiText.Get("请填写有效的提醒设置。"); return; }
-        if (_main.Todos.SaveItem(item)) { _main.Calendar.Store.SaveReminderOptions("待办", item.Id, reminder); _main.ReloadCalendarData(); DialogResult = true; }
-        else ValidationMessage.Text = _main.StatusMessage;
+        var dates = UpdateRepeatPreview();
+        if (dates is null) { RepeatSummary.BringIntoView(); return; }
+        if (_main.Todos.SaveItems(TodoSchedule.Expand(item, dates), reminder)) DialogResult = true;
+        else { ValidationMessage.Text = _main.StatusMessage; ValidationMessage.BringIntoView(); }
     }
     private void AddStep_Click(object sender, RoutedEventArgs e) => AddStep(new(""));
     private void AddStep(TodoStep value)

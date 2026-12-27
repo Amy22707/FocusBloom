@@ -7,6 +7,7 @@ using Avalonia.Input.Platform;
 using FocusBloom.Core.Calendar;
 using FocusBloom.Core.Goals;
 using FocusBloom.Core.Reflection;
+using FocusBloom.Core.Todos;
 
 namespace FocusBloom.Mac;
 
@@ -37,7 +38,7 @@ internal sealed partial class MainWindow
                 var day = first.AddDays(index);
                 var list = new StackPanel { Spacing = 8 };
                 list.Children.Add(Button(day.ToString("MM/dd"), () => { _day = day; _calendarView = 1; Refresh(); }));
-                foreach (var item in entries[day]) list.Children.Add(Card(Label(item.Title, 12, true), Label(item.Start?.ToString("HH:mm") ?? "", 11)));
+                foreach (var item in entries[day]) list.Children.Add(Card(Label(CalendarTitle(item), 12, true), Label(item.Start?.ToString("HH:mm") ?? "", 11)));
                 var column = new ScrollViewer { Content = list, Height = Math.Max(360, ClientSize.Height - 200) };
                 Grid.SetColumn(column, index); grid.Children.Add(column);
             }
@@ -48,7 +49,7 @@ internal sealed partial class MainWindow
         {
             _page.Children.Add(MonthNavigation());
             var byDay = Entries(Month(_day), MonthEnd(_day)).ToLookup(entry => entry.Date);
-            _page.Children.Add(MonthGrid(date => byDay[date].Select(entry => (Control)Label(entry.Title, 11)),
+            _page.Children.Add(MonthGrid(date => byDay[date].Select(entry => (Control)Label(CalendarTitle(entry), 11)),
                 date => { _day = date; _calendarView = 1; Refresh(); }));
             _page.Children.Add(AsyncButton(T("导出本月日程", "Export month as ICS"), () => ExportCalendar(Month(_day), MonthEnd(_day))));
         }
@@ -63,10 +64,12 @@ internal sealed partial class MainWindow
                 var plan = _store.GetCalendarPlans().FirstOrDefault(p => p.Id == entry.Id);
                 var actions = plan is not null ? Row(AsyncButton(T("编辑", "Edit"), () => EditSchedule(plan)),
                     AsyncButton(T("删除", "Delete"), () => Delete(plan.Title, () => _store.DeleteCalendarPlan(plan.Id)))) : new WrapPanel();
-                _page.Children.Add(Card(Label(entry.Title, 16, true), Label(detail), actions));
+                _page.Children.Add(Card(Label(CalendarTitle(entry), 16, true), Label(detail), actions));
             }
         }
     }
+
+    private static string CalendarTitle(CalendarEntry entry) => entry.Completed ? "✓ " + entry.Title : entry.Title;
 
     private IReadOnlyList<CalendarEntry> Entries(DateOnly from, DateOnly to)
     {
@@ -74,7 +77,8 @@ internal sealed partial class MainWindow
         foreach (var item in _store.GetDateEvents())
             entries.AddRange(CalendarRules.Occurrences(item, from, to).Select(day => new CalendarEntry("日期事项", item.Id, item.Title, day, item.Time, Detail: item.Notes)));
         entries.AddRange(_store.GetTodos().Where(todo => todo.DueDate is { } date && date >= from && date <= to)
-            .Select(todo => new CalendarEntry("待办", todo.Id, todo.Title, todo.DueDate!.Value, todo.DueTime, Detail: todo.Notes)));
+            .Select(todo => new CalendarEntry("待办", todo.Id, todo.Title, todo.DueDate!.Value, todo.DueTime, Detail: todo.Notes,
+                TodoId: todo.Id, Completed: todo.Status == TodoStatus.Completed)));
         entries.AddRange(_store.GetCalendarPlans().Where(p => p.Date >= from && p.Date <= to)
             .Select(p => new CalendarEntry("时间块", p.Id, p.Title, p.Date, p.Start, Detail: p.Notes, EndMinutes: p.Start.ToTimeSpan().TotalMinutes + p.Minutes)));
         entries.AddRange(_store.GetProjects().Where(p => p.Plan?.Deadline is { } due && due >= from && due <= to)
@@ -124,11 +128,19 @@ internal sealed partial class MainWindow
                 var item = _store.GetDateEvents().Single(date => date.Id == id);
                 _store.SaveDateEvent(item with { Group = group });
             }));
-            foreach (var item in items.Where(item => item.Group == group).OrderBy(item => CalendarRules.NextDate(item, Today)))
+            bool? lastPast = null;
+            foreach (var item in CalendarRules.OrderDateEvents(items.Where(item => item.Group == group), Today))
             {
+                var past = CalendarRules.IsPast(item, Today);
+                if (lastPast != past)
+                {
+                    _page.Children.Add(Label(past ? T("已过去", "Past") : T("今天及以后", "Today & upcoming"), 14, true));
+                    lastPast = past;
+                }
                 var date = CalendarRules.NextDate(item, Today) ?? item.Date;
                 var difference = date.DayNumber - Today.DayNumber;
                 var count = difference == 0 ? T("今天", "Today") : difference > 0 ? T($"还有 {difference} 天", $"{difference} days left") : T($"已过去 {-difference} 天", $"{-difference} days ago");
+                if (item.Repeat != DateRepeat.None && CalendarRules.NextDate(item, Today) is null) count = T("循环已结束", "Repeat ended");
                 _page.Children.Add(Card(Row(DragHandle("Date", item.Id), Label(item.Title, 17, true)), Label($"{date:yyyy-MM-dd} · {count}"), Label(item.Notes),
                     Row(AsyncButton(T("编辑", "Edit"), () => EditDate(item)), AsyncButton(T("删除", "Delete"), () => Delete(item.Title, () => _store.DeleteDateEvent(item.Id))))));
             }

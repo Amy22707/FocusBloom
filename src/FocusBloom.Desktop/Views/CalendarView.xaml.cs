@@ -95,7 +95,7 @@ public partial class CalendarView : UserControl
     private Button EntryButton(CalendarEntry entry, bool compact)
     {
         var factor = (double)(TryFindResource(_model?.Mode == "课程表" ? "TimetableCardScale" : _model?.FocusOnly == true ? "FocusCalendarCardScale" : "CalendarCardScale") ?? 1d);
-        var panel = new StackPanel(); var heading = Label(entry.Title, (compact ? 10 : 11) * factor); heading.FontWeight = FontWeights.SemiBold;
+        var panel = new StackPanel(); var heading = Label(entry.Completed ? "✓ " + entry.Title : entry.Title, (compact ? 10 : 11) * factor); heading.FontWeight = FontWeights.SemiBold;
         heading.TextTrimming = TextTrimming.CharacterEllipsis;
         heading.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; heading.LineHeight = (compact ? 12 : 14) * factor;
         heading.MaxHeight = heading.LineHeight * 2; panel.Children.Add(heading);
@@ -153,7 +153,7 @@ public partial class CalendarView : UserControl
     {
         var content = new DockPanel();
         if (entry.Start is { } time) { var at = Label(time.ToString("HH:mm"), 9 * factor, true); at.TextWrapping = TextWrapping.NoWrap; at.Margin = new Thickness(4, 0, 0, 0); at.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(at, Dock.Right); content.Children.Add(at); }
-        var title = Label(entry.Title, 12 * factor); title.TextWrapping = TextWrapping.NoWrap; title.TextTrimming = TextTrimming.CharacterEllipsis; content.Children.Add(title);
+        var title = Label(entry.Completed ? "✓ " + entry.Title : entry.Title, 12 * factor); title.TextWrapping = TextWrapping.NoWrap; title.TextTrimming = TextTrimming.CharacterEllipsis; content.Children.Add(title);
         var button = new Button { Content = content, Tag = entry, Height = height, Padding = new Thickness(4, 2, 4, 2), Margin = new Thickness(0, 1, 1, 1), BorderThickness = new Thickness(0), ToolTip = $"{entry.Kind} · {entry.Title}\n{entry.Start?.ToString("HH:mm")} {entry.Detail}" };
         button.SetResourceReference(StyleProperty, "CalendarEntryButton"); button.SetResourceReference(BackgroundProperty, entry.Kind == "待办" || entry.Kind == "专注" ? "AccentSoftBrush" : "SelectedBrush"); if (entry.Completed) button.Opacity = .5;
         button.Click += (_, _) => EntryRequested?.Invoke(entry); return button;

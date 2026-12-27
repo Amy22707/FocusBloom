@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using FocusBloom.Infrastructure.Processes;
 
 namespace FocusBloom.Mac;
 
@@ -17,6 +19,7 @@ internal static class Program
 
 internal sealed class App : Application
 {
+    private SingleInstance? _singleInstance;
     public override void Initialize() => Styles.Add(new FluentTheme());
 
     public override void OnFrameworkInitializationCompleted()
@@ -35,16 +38,33 @@ internal sealed class App : Application
             try
             {
                 Directory.CreateDirectory(data);
+                void ShowWindow()
+                {
+                    if (desktop.MainWindow is not { } existing) return;
+                    existing.Show();
+                    if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+                    existing.Activate();
+                    if (OperatingSystem.IsMacOS()) Cocoa.Activate();
+                }
+                _singleInstance = SingleInstance.StartOrActivateAsync(data,
+                    () => Dispatcher.UIThread.Post(ShowWindow)).GetAwaiter().GetResult();
+                if (_singleInstance is null) { desktop.Shutdown(); return; }
+                desktop.Exit += (_, _) => _singleInstance.Dispose();
                 if (smoke) Console.WriteLine("SMOKE: creating main window");
                 var window = new MainWindow(data);
                 if (smoke) Console.WriteLine("SMOKE: main window created");
                 desktop.MainWindow = window;
+                if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
+                    activatable.Activated += (_, activation) =>
+                    {
+                        if (activation.Kind == ActivationKind.Reopen) ShowWindow();
+                    };
                 if (OperatingSystem.IsMacOS() && !smoke)
                 {
                     desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                     var menu = new NativeMenu();
                     var open = new NativeMenuItem("打开 FocusBloom / Open FocusBloom");
-                    open.Click += (_, _) => { window.Show(); window.Activate(); };
+                    open.Click += (_, _) => ShowWindow();
                     var quit = new NativeMenuItem("退出 / Quit");
                     quit.Click += (_, _) => { if (window.PrepareToQuit()) desktop.Shutdown(); };
                     menu.Items.Add(open); menu.Items.Add(quit);
@@ -60,7 +80,7 @@ internal sealed class App : Application
                     try
                     {
                         await window.VerifyStartup();
-                        File.WriteAllText(Path.Combine(data, "smoke-success.txt"), "FocusBloom 1.0.1");
+                        File.WriteAllText(Path.Combine(data, "smoke-success.txt"), $"FocusBloom {typeof(App).Assembly.GetName().Version!.ToString(3)}");
                         window.PrepareToQuit();
                         desktop.Shutdown();
                     }
