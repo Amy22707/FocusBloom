@@ -22,10 +22,35 @@ on:
 permissions:
   contents: read
 jobs:
+  download-draft:
+    if: inputs.draft_asset_id != ''
+    runs-on: ubuntu-latest
+    # GitHub only exposes assets of unpublished releases to collaborators with push access.
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the candidate installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRAFT_ASSET_ID: ${{ inputs.draft_asset_id }}
+        run: |
+          [[ "$DRAFT_ASSET_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$DRAFT_ASSET_ID" -H 'Accept: application/octet-stream' > app.msi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate-msi
+          path: app.msi
+          retention-days: 1
+          compression-level: 0
   install:
+    needs: download-draft
+    if: ${{ !cancelled() && (needs.download-draft.result == 'success' || needs.download-draft.result == 'skipped') }}
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: inputs.draft_asset_id != ''
+        with:
+          name: candidate-msi
       - name: Download and validate installer
         shell: pwsh
         env:
@@ -34,7 +59,6 @@ jobs:
           INSTALLER_ASSET: ${{ inputs.installer_asset }}
           EXPECTED_VERSION: ${{ inputs.expected_version }}
           DRAFT_ASSET_ID: ${{ inputs.draft_asset_id }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $profile = Join-Path $env:RUNNER_TEMP 'FocusBloom-qa'
@@ -70,11 +94,7 @@ jobs:
             Start-TestProfile
             Set-Content -LiteralPath "$profile\retained.txt" -Value 'retained'
           }
-          if ($env:DRAFT_ASSET_ID) {
-            $assetId = [long]$env:DRAFT_ASSET_ID
-            $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/octet-stream' }
-            Invoke-WebRequest "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/assets/$assetId" -Headers $headers -OutFile app.msi
-          } else {
+          if (!$env:DRAFT_ASSET_ID) {
             Invoke-WebRequest "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:RELEASE_TAG/$env:INSTALLER_ASSET" -OutFile app.msi
           }
           Install-Package "$PWD\app.msi" "$PWD\install.log"
