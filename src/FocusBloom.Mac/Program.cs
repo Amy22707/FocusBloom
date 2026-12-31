@@ -54,6 +54,7 @@ internal sealed class App : Application
                 var window = new MainWindow(data);
                 if (smoke) Console.WriteLine("SMOKE: main window created");
                 desktop.MainWindow = window;
+                if (index < 0 && !smoke) window.StartUpdateChecks();
                 if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
                     activatable.Activated += (_, activation) =>
                     {

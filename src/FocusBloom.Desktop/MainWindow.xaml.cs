@@ -142,6 +142,7 @@ public partial class MainWindow : Window
         WindowAppearance.Attach(this);
         _viewModel = viewModel;
         _store = store;
+        InitializeUpdates();
         LanguageSelector.SelectedValue = UiText.IsEnglish ? "en" : "zh-CN";
         foreach (var (key, tab) in new[] { ("focus", FocusTab), ("projects", ProjectsTab), ("todos", TodoTab), ("calendar", CalendarTab), ("dates", DateEventsTab), ("records", RecordsTab), ("settings", PreferencesTab), ("goals", GoalsTab), ("reflection", ReflectionTab), ("planner", PlannerTab) }) _navigationTabs.Add(key, tab);
         PlannerTab.Content = new PlannerView(viewModel.Todos.Checklist, StartPlannerFocus, ShowPlannerHistory);
@@ -199,7 +200,7 @@ public partial class MainWindow : Window
             (RestrictionSettingsSection, "restrictions", "严格 应用 网站 浏览器 黑名单 白名单 限制"),
             (ExitSettingsSection, "exit", "后台 退出 托盘"),
             (GuideSettingsSection, "guide", "帮助 教程 入门 使用说明 guide help tutorial"),
-            (AboutSettingsSection, "about", "软件 版本 图标 致谢" + (OfflineRelease ? " 离线" : "")) })
+            (AboutSettingsSection, "about", "软件 版本 更新 下载 检查 自动更新 update download 图标 致谢" + (OfflineRelease ? " 离线" : "")) })
         {
             if (section == AccountSettingsSection && Accounts is null) continue;
             var settingKey = "ui.settings.expanded." + key;

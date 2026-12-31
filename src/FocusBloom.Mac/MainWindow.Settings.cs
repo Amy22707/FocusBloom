@@ -145,6 +145,7 @@ internal sealed partial class MainWindow
                 _store.SaveSetting("mac.screenshotDirectory", path); screenshotDirectory.Text = path;
             })));
         _page.Children.Add(Card(Label(T("关于", "About"), 17, true), Label(T("一刻专注 · FocusBloom 是离线专注与计划工具。", "FocusBloom is an offline focus and planning app.")),
+            UpdateSettings(),
             Button(T("项目仓库", "Project repository"), () => Process.Start(new ProcessStartInfo("https://github.com/Amy22707/FocusBloom") { UseShellExecute = true }))));
     }
 

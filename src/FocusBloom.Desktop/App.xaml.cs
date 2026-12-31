@@ -104,6 +104,7 @@ public partial class App : Application
             _window.ShowLimitNotice();
             _window.Backups?.StartAutomatic();
             _window.Accounts?.Start();
+            if (_alternateDataDirectory is null) _window.StartUpdateChecks();
         }
         catch (Exception ex)
         {
@@ -154,6 +155,7 @@ public partial class App : Application
         }
         if (!_viewModel!.PrepareExit()) { _restore?.Dispose(); _restore = null; ShowWindow(); return; }
         _updateInstaller = updateInstaller;
+        _window?.StopUpdateChecks();
         _exiting = true; _refresh?.Stop();
         foreach (Window window in Windows) window.IsEnabled = false;
         _restrictions?.Dispose();
@@ -232,6 +234,7 @@ public partial class App : Application
                 var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe")) { UseShellExecute = false };
                 start.ArgumentList.Add("/i");
                 start.ArgumentList.Add(installer);
+                start.ArgumentList.Add("INSTALLFOLDER=" + Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
                 Process.Start(start)?.Dispose();
             }
             catch (Exception error)

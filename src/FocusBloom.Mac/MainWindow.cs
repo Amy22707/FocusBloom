@@ -34,6 +34,7 @@ internal sealed partial class MainWindow : Window
         if (smoke) Console.WriteLine("SMOKE: database");
         _data = data;
         _store = new SqliteFocusStore(Path.Combine(data, "focusbloom.db"));
+        InitializeUpdates();
         _english = _store.GetSetting("appearance.language") == "en";
         Title = "一刻专注 · FocusBloom";
         Width = 1100; Height = 760; MinWidth = 740; MinHeight = 520;
